@@ -1,24 +1,33 @@
+# BlueMap for BTA: builds and tests this fork on every push and pull request. Upstream's publish workflow (to
+# BlueMap's Maven repository) and Dependabot are removed: the fork is built from source by
+# bluemap-for-bta/bluemap-bta, as a submodule of bluemap-for-bta/bluemap.
 name: Build
 
-on: [push]
+on:
+  push:
+    branches: ["*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7
-      with: 
+      with:
         submodules: recursive
         fetch-depth: 0 # needed for versioning
     - name: Set up Java
       uses: actions/setup-java@v6
       with:
         distribution: 'temurin'
-        java-version: 25
+        # 17 for the build (toolchain), 21 to run Gradle (listed last: it becomes JAVA_HOME)
+        java-version: |
+          17
+          21
         cache: 'gradle'
     - name: Build with Gradle
-      run: ./gradlew clean build test
-    - uses: actions/upload-artifact@v7
-      with:
-        name: artifact
-        path: build/libs/*
+      run: ./gradlew clean build test -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64
